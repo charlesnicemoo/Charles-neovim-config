@@ -6,16 +6,7 @@ vim.opt.relativenumber = true
 vim.opt.colorcolumn = "120"
 vim.opt.path:append("**")
 vim.opt.wildmenu = true
-vim.opt.wildignore:append({
-  "*/node_modules/*",
-  "*/.git/*",
-  "*/dist/*",
-  "*/.next/*",
-  "*/.turbo/*",
-  "*/target/*",
-  "*/coverage/*",
-  "*.DS_Store",
-})
+vim.opt.wildignore:append({ "*/node_modules/*", "*/.git/*", "*/dist/*", "*/.next/*", "*/.turbo/*", "*/target/*", "*/coverage/*","*.DS_Store" })
 vim.opt.splitbelow = true
 -- requires rg(ripgrep), if not available just use vimgrep, it is slower, but its builtin
 -- :vimgrep searchString **/*
