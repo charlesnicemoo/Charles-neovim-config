@@ -1,4 +1,12 @@
-vim.cmd [[colorscheme vim]]
+vim.opt.cursorline = true
+vim.api.nvim_create_autocmd("ColorScheme", {
+  pattern = "industry",
+  callback = function()
+    vim.api.nvim_set_hl(0, "NormalFloat", { bg = "#1a1a1a" })
+    vim.api.nvim_set_hl(0, "CursorLine", { bg = "#1c1c1c" })  -- subtle grey band
+  end,
+})
+vim.cmd [[colorscheme industry]]
 vim.opt.guicursor = ""
 vim.opt.wrap = false
 vim.opt.number = true
