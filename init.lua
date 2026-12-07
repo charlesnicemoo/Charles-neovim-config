@@ -1,55 +1,40 @@
-local vimrc = vim.fn.stdpath("config") .. "/vimrc.vim"
-vim.cmd.source(vimrc)
 vim.cmd [[colorscheme vim]]
-vim.api.nvim_del_user_command("EditQuery")
--- lua vim.cmd.edit(vim.lsp.get_log_path()) is a useful command to see your LSP debug log
--- vim.lsp.set_log_level("debug")
-vim.lsp.config("lua_ls", {
-  cmd = { "lua-language-server" },
-  filetypes = {
-    "lua"
-  },
-  on_init = function(client)
-    if client.workspace_folders then
-      local path = client.workspace_folders[1].name
-      if
-        path ~= vim.fn.stdpath("config")
-        and (vim.uv.fs_stat(path .. "/.luarc.json") or vim.uv.fs_stat(path .. "/.luarc.jsonc"))
-      then
-        return
-      end
-    end
-    client.config.settings.Lua = vim.tbl_deep_extend("force", client.config.settings.Lua, {
-      runtime = {
-        version = "LuaJIT",
-        path = {
-          "lua/?.lua",
-          "lua/?/init.lua",
-        },
-      },
-      workspace = {
-        checkThirdParty = false,
-        library = {
-          vim.env.VIMRUNTIME
-        }
-      }
-    })
-  end,
-  settings = {
-    Lua = {}
-  }
+vim.opt.guicursor = ""
+vim.opt.wrap = false
+vim.opt.number = true
+vim.opt.relativenumber = true
+vim.opt.colorcolumn = "120"
+vim.opt.path:append("**")
+vim.opt.wildmenu = true
+vim.opt.wildignore:append({
+  "*/node_modules/*",
+  "*/.git/*",
+  "*/dist/*",
+  "*/.next/*",
+  "*/.turbo/*",
+  "*/target/*",
+  "*/coverage/*",
+  "*.DS_Store",
 })
-vim.lsp.config("ts_ls", {
-  cmd = { "typescript-language-server", "--stdio" },
-  init_options = {
-    plugins = {
-      {
-        name = "@vue/typescript-plugin",
-        location = "/usr/local/lib/node_modules/@vue/typescript-plugin",
-        languages = { "javascript", "typescript", "vue" },
-      },
-    },
-  },
+vim.opt.splitbelow = true
+-- requires rg(ripgrep), if not available just use vimgrep, it is slower, but its builtin
+-- :vimgrep searchString **/*
+vim.opt.grepprg = "~/rg/rg -g '!node_modules' -g '!.git' -g '!dist/' -g '!.next' -g '!.turbo/' -g '!target' -g '!coverage' --vimgrep -uuu --no-binary --ignore-case"
+vim.cmd("cnoreabbrev gr grep")
+vim.cmd("cnoreabbrev rg grep")
+vim.cmd("cnoreabbrev vg vimgrep")
+vim.api.nvim_create_user_command("E", "Explore", {})
+vim.g.netrw_banner = 0
+vim.api.nvim_create_autocmd("VimEnter", {
+  callback = function()
+    local path = vim.fn.expand("%:p")
+    if vim.fn.isdirectory(path) == 1 then
+      vim.fn.chdir(path)
+    end
+  end,
+})
+vim.lsp.config("tsgo", {
+  cmd = { "tsc","--lsp","--stdio" },
   filetypes = {
     "javascript",
     "javascriptreact",
@@ -58,30 +43,8 @@ vim.lsp.config("ts_ls", {
     "vue",
   },
 })
-vim.lsp.config("clangd", {
-  cmd = { "clangd", "--background-index", "--clang-tidy", "--log=verbose" },
-  root_markers = { ".clangd", ".clang-tidy", ".clang-format", "compile_commands.json", "compile_flags.txt", "configure.ac", ".git" },
-  filetypes = { "c", "cpp", "cuda" }
-})
-vim.lsp.config("jdtls", {
-  cmd = { "jdtls", "-data", vim.fn.stdpath("cache") .. "/jdtls_workspaces/" .. vim.fn.fnamemodify(vim.fn.getcwd(), ":t") },
-  root_markers = { ".git", "build.gradle", "build.gradle.kts", "build.xml", "pom.xml", "settings.gradle", "settings.gradle.kts" },
-  filetypes = { "java"}
-})
-vim.lsp.enable({"lua_ls","ts_ls","clangd","jdtls"})
-vim.api.nvim_create_autocmd("LspAttach", {
-  callback = function(args)
-    local bufnr = args.buf
-    vim.keymap.set("n", "gd", function()
-      vim.lsp.buf.definition()
-      vim.cmd("normal! zz")
-    end, {
-      buffer = bufnr,
-      desc = "Go to Definition and Center View",
-      silent = true,
-    })
-  end,
-})
+vim.lsp.enable({"tsgo"})
+vim.opt.signcolumn = "auto"
 vim.diagnostic.config({
   virtual_text = true,
   update_in_insert = false,
@@ -104,6 +67,20 @@ vim.diagnostic.config({
     },
   },
 })
--- See https://neovim.io/doc/user/news-0.11.html for nice update on some new default keys 
-vim.opt.signcolumn = "auto"
-vim.keymap.set("n", "<leader>vl", vim.diagnostic.setloclist, { desc = "Set diagnostics to loclist" })
+-- See https://neovim.io/doc/user/news-0.11.html for nice update on some new default keys
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(args)
+    local bufnr = args.buf
+    vim.keymap.set("n", "gd", function()
+      vim.lsp.buf.definition()
+      vim.cmd("normal! zz")
+    end, {
+      buffer = bufnr,
+      desc = "Go to Definition and Center View",
+      silent = true,
+    })
+  end,
+})
+-- vim.keymap.set("n", "<leader>vl", vim.diagnostic.setloclist, { desc = "Set diagnostics to loclist" })
+-- lua vim.cmd.edit(vim.lsp.get_log_path()) is a useful command to see your LSP debug log
+-- vim.lsp.set_log_level("debug")
