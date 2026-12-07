@@ -34,14 +34,9 @@ vim.api.nvim_create_autocmd("VimEnter", {
   end,
 })
 vim.lsp.config("tsgo", {
-  cmd = { "tsc","--lsp","--stdio" },
-  filetypes = {
-    "javascript",
-    "javascriptreact",
-    "typescript",
-    "typescriptreact",
-    "vue",
-  },
+  cmd = { "tsc", "--lsp", "--stdio" },
+  filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
+  root_markers = { "tsconfig.json", "jsconfig.json", "package.json"},
 })
 vim.lsp.enable({"tsgo"})
 vim.opt.signcolumn = "auto"
@@ -70,17 +65,17 @@ vim.diagnostic.config({
 -- See https://neovim.io/doc/user/news-0.11.html for nice update on some new default keys
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
-    local bufnr = args.buf
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if client and client:supports_method("textDocument/completion") then
+      vim.lsp.completion.enable(true, client.id, args.buf, { autotrigger = true })
+    end
     vim.keymap.set("n", "gd", function()
       vim.lsp.buf.definition()
       vim.cmd("normal! zz")
-    end, {
-      buffer = bufnr,
-      desc = "Go to Definition and Center View",
-      silent = true,
-    })
+    end, { buffer = args.buf })
   end,
 })
+vim.opt.completeopt = { "menuone", "noselect", "popup" }
 -- vim.keymap.set("n", "<leader>vl", vim.diagnostic.setloclist, { desc = "Set diagnostics to loclist" })
 -- lua vim.cmd.edit(vim.lsp.get_log_path()) is a useful command to see your LSP debug log
 -- vim.lsp.set_log_level("debug")
